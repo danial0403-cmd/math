@@ -332,8 +332,18 @@
       font-size: 15px;
       font-weight: 800;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .primary-btn:disabled,
+    .secondary-btn:disabled,
+    .disabled-btn {
+      opacity: 0.45;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
     .secondary-btn {
       background: #0f2419;
       color: #f4f7f5;
@@ -349,7 +359,7 @@
       justify-content: center;
     }
 
-    /* --- 3. 편집 · 사진선택 · 저장 · 메일 발송 모달 --- */
+    /* --- 3. 편집 · 사진선택 · 저장 · 공유 모달 --- */
     .result-modal {
       position: fixed;
       inset: 0;
@@ -389,6 +399,15 @@
       gap: 14px;
     }
     .control-section-title { font-size: 13px; font-weight: 800; color: #cfe3d8; margin-bottom: 8px; }
+    .selection-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #224734;
+      color: #e6f2eb;
+      font-size: 11px;
+    }
 
     .picker-grid {
       display: grid;
@@ -457,20 +476,6 @@
     }
     .slider-val { text-align: right; font-variant-numeric: tabular-nums; color: #cfe3d8; font-weight: 700; }
 
-    .mail-box {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-    }
-    .mail-input {
-      width: 100%;
-      background: #0b1711;
-      color: #f4f7f5;
-      border: 1px solid #35634b;
-      border-radius: 10px;
-      padding: 11px 12px;
-      font-size: 13px;
-    }
     .editor-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .editor-actions .primary-btn, .editor-actions .secondary-btn { flex: 1; min-width: 130px; }
     .result-hint { font-size: 12px; color: #a7c4b4; line-height: 1.45; }
@@ -529,19 +534,19 @@
           <img id="academy-logo-img" src="./academy-logo.png" alt="학원 로고" />
         </div>
         <div class="logo-sidebar-title">TEAM MATH ACADEMY</div>
-        <div class="logo-sidebar-sub">8초 준비 · 6컷 촬영 후<br />원하는 4장을 골라 만듭니다</div>
+        <div class="logo-sidebar-sub">8초 준비 · 6컷 촬영 후<br />원하는 4장을 직접 골라보세요</div>
       </aside>
     </div>
 
     <footer class="booth-footer">
       <button id="home-btn" class="secondary-btn">커튼 닫기</button>
       <button id="start-btn" class="primary-btn">6컷 촬영 시작</button>
-      <button id="edit-btn" class="secondary-btn" style="display:none;">사진 선택 / 저장 / 메일</button>
+      <button id="edit-btn" class="secondary-btn" style="display:none;">사진 선택 / 저장 / 공유</button>
     </footer>
 
     <canvas id="capture-canvas" style="display:none;"></canvas>
 
-    <!-- 3. 편집 · 사진선택 · 저장 · 메일 발송 모달 -->
+    <!-- 3. 편집 · 사진선택 · 저장 · 공유 모달 -->
     <div id="result-modal" class="result-modal">
       <div class="editor-layout">
         <div class="preview-column">
@@ -550,7 +555,10 @@
 
         <div class="controls-column">
           <div>
-            <div class="control-section-title">1. 포토카드에 넣을 4장 선택 (클릭한 순서대로 배치)</div>
+            <div class="control-section-title">
+              1. 포토카드에 넣을 4장 선택 (클릭한 순서대로 배치)
+              <span id="selection-count" class="selection-badge">0 / 4 선택됨</span>
+            </div>
             <div class="picker-grid" id="picker-grid"></div>
           </div>
 
@@ -591,21 +599,14 @@
             </div>
           </div>
 
-          <div>
-            <div class="control-section-title">5. 메일 안내 / 문구 복사</div>
-            <div class="mail-box">
-              <input id="recipient-email" class="mail-input" type="email" placeholder="받는 사람 이메일 입력 (예: parent@example.com)" />
-              <button id="mailto-btn" class="secondary-btn" type="button">문구 복사·메일</button>
-            </div>
-          </div>
-
           <p class="result-hint">
-            먼저 <strong>사진 저장</strong>으로 JPG를 저장한 뒤, 패드에서는 <strong>사진 첨부 공유</strong>로 메일/갤러리에 바로 보내세요.
+            <strong>4장을 모두 선택</strong>하면 저장·공유 버튼이 열립니다. 아이패드와 갤럭시 탭 모두 <strong>사진 공유</strong>를 누르면 메일/카톡/퀵쉐어·AirDrop 공유 창이 열립니다.
           </p>
 
           <div class="editor-actions">
-            <a id="download-link" href="#" download="team-math-academy-4cut.jpg" class="primary-btn">사진 저장</a>
-            <button id="share-btn" class="secondary-btn" type="button">사진 첨부 공유</button>
+            <button id="download-btn" class="primary-btn" type="button" disabled>사진 저장</button>
+            <button id="share-btn" class="secondary-btn" type="button" disabled>사진 공유</button>
+            <button id="reset-select-btn" class="secondary-btn" type="button">선택 초기화</button>
             <button id="reshoot-btn" class="secondary-btn" type="button">새로 촬영</button>
           </div>
         </div>
@@ -629,7 +630,7 @@
     ];
 
     let photos = Array(TOTAL_SHOTS).fill(null);
-    let selectedIndices = [0, 1, 2, 3]; // 선택 순서 유지
+    let selectedIndices = []; // 초기값을 빈 배열로 두어 빈 프레임으로 시작
     let isShooting = false;
     let selectedFrame = "academy-logo";
     let latestCardBlob = null;
@@ -649,13 +650,13 @@
     const startBtn = document.getElementById("start-btn");
     const editBtn = document.getElementById("edit-btn");
     const reshootBtn = document.getElementById("reshoot-btn");
+    const resetSelectBtn = document.getElementById("reset-select-btn");
     const resultModal = document.getElementById("result-modal");
     const resultImg = document.getElementById("result-img");
-    const downloadLink = document.getElementById("download-link");
+    const downloadBtn = document.getElementById("download-btn");
     const shareBtn = document.getElementById("share-btn");
-    const mailtoBtn = document.getElementById("mailto-btn");
-    const recipientEmailInput = document.getElementById("recipient-email");
     const pickerGrid = document.getElementById("picker-grid");
+    const selectionCountEl = document.getElementById("selection-count");
 
     const bInput = document.getElementById("f-brightness");
     const cInput = document.getElementById("f-contrast");
@@ -716,24 +717,25 @@
       }
     }
 
+    function updateActionButtons() {
+      const isComplete = selectedIndices.length === SELECT_COUNT;
+      selectionCountEl.textContent = `${selectedIndices.length} / ${SELECT_COUNT} 선택됨`;
+      downloadBtn.disabled = !isComplete || !latestCardBlob;
+      shareBtn.disabled = !isComplete || !latestCardBlob;
+    }
+
     function togglePhotoSelection(idx) {
       if (isShooting || !photos[idx]) return;
       const existingPos = selectedIndices.indexOf(idx);
       if (existingPos !== -1) {
-        if (selectedIndices.length > 1) {
-          selectedIndices.splice(existingPos, 1);
-        }
+        selectedIndices.splice(existingPos, 1);
       } else {
-        if (selectedIndices.length >= SELECT_COUNT) {
-          selectedIndices.shift(); // 가장 먼저 고른 컷을 빼고 새 컷 추가
-        }
+        if (selectedIndices.length >= SELECT_COUNT) return; // 4장 다 찼으면 추가 선택 방지
         selectedIndices.push(idx);
       }
       renderSlots();
       renderPicker();
-      if (photos.every(Boolean)) {
-        updateVerticalPhotocard();
-      }
+      updateVerticalPhotocard();
     }
 
     function renderSlots() {
@@ -850,54 +852,78 @@
       ctx.restore();
     }
 
-    function getSelectedPhotosForCard() {
-      const valid = selectedIndices.filter((i) => Boolean(photos[i])).map((i) => photos[i]);
-      if (valid.length === SELECT_COUNT) return valid;
-      const fallback = photos.filter(Boolean);
-      const result = [...valid];
-      for (const src of fallback) {
-        if (result.length >= SELECT_COUNT) break;
-        if (!result.includes(src)) result.push(src);
-      }
-      return result.slice(0, SELECT_COUNT);
-    }
-
     async function updateVerticalPhotocard() {
-      const chosenPhotos = getSelectedPhotosForCard();
-      if (chosenPhotos.length < SELECT_COUNT) return;
-
       const canvas = document.createElement("canvas");
       canvas.width = CARD_WIDTH;
       canvas.height = CARD_HEIGHT;
       const ctx = canvas.getContext("2d");
       const logoImg = await getLogoImage();
 
-      let palette = { titleColor: "#f4f7f5", subColor: "#cfe3d8", border: "#cfe3d8" };
+      let palette = {
+        titleColor: "#f4f7f5",
+        subColor: "#cfe3d8",
+        border: "#cfe3d8",
+        emptyFill: "rgba(0,0,0,0.28)",
+        emptyText: "rgba(207,227,216,0.65)",
+      };
       if (selectedFrame === "academy-logo") {
         drawLogoWatermarkBackground(ctx, logoImg, "#163324", 0.14);
       } else if (selectedFrame === "academy-white") {
         drawLogoWatermarkBackground(ctx, logoImg, "#f5f7f6", 0.12);
-        palette = { titleColor: "#1d3d2c", subColor: "#4b6657", border: "#264d38" };
+        palette = {
+          titleColor: "#1d3d2c",
+          subColor: "#4b6657",
+          border: "#264d38",
+          emptyFill: "rgba(29,61,44,0.08)",
+          emptyText: "rgba(29,61,44,0.55)",
+        };
       } else {
         ctx.fillStyle = "#f4f2ed";
         ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-        palette = { titleColor: "#1d1c19", subColor: "#635f58", border: "#3d3a35" };
+        palette = {
+          titleColor: "#1d1c19",
+          subColor: "#635f58",
+          border: "#3d3a35",
+          emptyFill: "rgba(0,0,0,0.06)",
+          emptyText: "rgba(29,28,25,0.45)",
+        };
       }
 
-      const loadedImages = await Promise.all(chosenPhotos.map(loadImage));
-      loadedImages.forEach((img, idx) => {
+      // 4칸 슬롯: 선택된 순서대로 채우고, 아직 안 고른 칸은 빈 배경 가이드로 표시
+      for (let idx = 0; idx < SELECT_COUNT; idx++) {
         const slot = PHOTOISM_SLOTS[idx];
-        const tempCanvas = document.createElement("canvas");
-        tempCanvas.width = slot.w;
-        tempCanvas.height = slot.h;
-        const tCtx = tempCanvas.getContext("2d", { willReadFrequently: true });
-        tCtx.drawImage(img, 0, 0, slot.w, slot.h);
-        applyPixelMonoFallback(tCtx, slot.w, slot.h, filterState.grayscale, filterState.contrast, filterState.brightness);
-        ctx.drawImage(tempCanvas, slot.x, slot.y);
-        ctx.strokeStyle = palette.border;
-        ctx.lineWidth = 4;
-        ctx.strokeRect(slot.x, slot.y, slot.w, slot.h);
-      });
+        const photoIdx = selectedIndices[idx];
+        const photoSrc = photoIdx !== undefined ? photos[photoIdx] : null;
+
+        if (photoSrc) {
+          const img = await loadImage(photoSrc);
+          const tempCanvas = document.createElement("canvas");
+          tempCanvas.width = slot.w;
+          tempCanvas.height = slot.h;
+          const tCtx = tempCanvas.getContext("2d", { willReadFrequently: true });
+          tCtx.drawImage(img, 0, 0, slot.w, slot.h);
+          applyPixelMonoFallback(tCtx, slot.w, slot.h, filterState.grayscale, filterState.contrast, filterState.brightness);
+          ctx.drawImage(tempCanvas, slot.x, slot.y);
+          ctx.strokeStyle = palette.border;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(slot.x, slot.y, slot.w, slot.h);
+        } else {
+          ctx.save();
+          ctx.fillStyle = palette.emptyFill;
+          ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+          ctx.setLineDash([18, 12]);
+          ctx.strokeStyle = palette.border;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(slot.x + 2, slot.y + 2, slot.w - 4, slot.h - 4);
+          ctx.setLineDash([]);
+          ctx.fillStyle = palette.emptyText;
+          ctx.font = "700 44px -apple-system, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(`${idx + 1}번 사진을 선택하세요`, slot.x + slot.w / 2, slot.y + slot.h / 2);
+          ctx.restore();
+        }
+      }
 
       const today = new Date();
       const dateText = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, "0")}.${String(today.getDate()).padStart(2, "0")}`;
@@ -923,9 +949,57 @@
 
       const dataUrl = canvas.toDataURL("image/jpeg", 0.94);
       resultImg.src = dataUrl;
-      downloadLink.href = dataUrl;
       latestCardBlob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.94));
+      updateActionButtons();
     }
+
+    function triggerDownloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    downloadBtn.addEventListener("click", () => {
+      if (selectedIndices.length !== SELECT_COUNT || !latestCardBlob) return;
+      triggerDownloadBlob(latestCardBlob, "team-math-academy-4cut.jpg");
+    });
+
+    // 아이패드(Safari) + 갤럭시 탭(Chrome / 삼성 인터넷) 공통 공유 로직
+    shareBtn.addEventListener("click", async () => {
+      if (selectedIndices.length !== SELECT_COUNT || !latestCardBlob) return;
+      const filename = "team-math-academy-4cut.jpg";
+      const file = new File([latestCardBlob], filename, { type: "image/jpeg" });
+
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "학원 행사 4컷 포토카드",
+            text: "TEAM MATH ACADEMY 행사 4컷 사진입니다.",
+            files: [file],
+          });
+          return;
+        } catch (err) {
+          // 사용자가 공유 창을 직접 닫은 경우는 안내 없이 종료
+          if (err && err.name === "AbortError") return;
+        }
+      }
+
+      // 파일 공유가 지원되지 않는 갤럭시 탭/구형 브라우저 환경: 즉시 저장 후 안내
+      triggerDownloadBlob(latestCardBlob, filename);
+      alert("이 브라우저에서는 바로 공유 창이 열리지 않아 사진을 먼저 기기에 저장했습니다. 갤러리(내 파일)에서 바로 공유해 주세요.");
+    });
+
+    resetSelectBtn.addEventListener("click", () => {
+      selectedIndices = [];
+      renderSlots();
+      renderPicker();
+      updateVerticalPhotocard();
+    });
 
     function syncSlidersUI() {
       bInput.value = filterState.brightness;
@@ -968,35 +1042,6 @@
       });
     });
 
-    shareBtn.addEventListener("click", async () => {
-      if (!latestCardBlob) return;
-      const file = new File([latestCardBlob], "team-math-academy-4cut.jpg", { type: "image/jpeg" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            title: "학원 행사 4컷 포토카드",
-            text: "TEAM MATH ACADEMY 행사 4컷 사진입니다.",
-            files: [file],
-          });
-          return;
-        } catch {
-          return;
-        }
-      }
-      alert("이 기기에서는 직접 첨부 공유가 제한됩니다. '사진 저장'으로 내려받은 뒤 메일에 첨부해 주세요.");
-    });
-
-    mailtoBtn.addEventListener("click", async () => {
-      const to = recipientEmailInput.value.trim();
-      const subject = "[TEAM MATH ACADEMY] 행사 4컷 포토카드";
-      const body = "저장한 4컷 포토카드(team-math-academy-4cut.jpg)를 첨부해 보내드립니다.";
-      try {
-        await navigator.clipboard.writeText(`받는사람: ${to || "(입력 필요)"}\n제목: ${subject}\n내용: ${body}`);
-      } catch {}
-      alert("메일 문구를 복사했습니다. 기기 설정에 따라 Google 페이지로 이동할 수 있으니, 가능하면 '사진 저장' 후 '사진 첨부 공유'를 이용해 주세요.");
-      window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    });
-
     async function handleStartShooting() {
       if (isShooting) return;
       isShooting = true;
@@ -1004,7 +1049,7 @@
       startBtn.textContent = "촬영 진행 중...";
       resultModal.classList.remove("show");
       photos = Array(TOTAL_SHOTS).fill(null);
-      selectedIndices = [0, 1, 2, 3];
+      selectedIndices = []; // 촬영 시에도 빈 상태로 시작
       renderSlots();
 
       for (let i = 0; i < TOTAL_SHOTS; i++) {
@@ -1021,7 +1066,7 @@
         }
       }
 
-      statusEl.textContent = "포토카드 생성 중...";
+      statusEl.textContent = "사진 4장을 선택해 주세요";
       renderPicker();
       await updateVerticalPhotocard();
       resultModal.classList.add("show");
@@ -1029,7 +1074,6 @@
       isShooting = false;
       startBtn.disabled = false;
       startBtn.textContent = "6컷 다시 촬영";
-      statusEl.textContent = "촬영 완료 · 4장 선택 가능";
       renderSlots();
     }
 
@@ -1042,13 +1086,14 @@
     reshootBtn.addEventListener("click", () => {
       resultModal.classList.remove("show");
       photos = Array(TOTAL_SHOTS).fill(null);
-      selectedIndices = [0, 1, 2, 3];
+      selectedIndices = [];
       statusEl.textContent = "촬영 대기 중";
       startBtn.textContent = "6컷 촬영 시작";
       renderSlots();
     });
 
     syncSlidersUI();
+    updateActionButtons();
     setupCamera();
   </script>
 </body>
